@@ -436,4 +436,11 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
                 ]
             ],
             use_container_width=True,
-    
+        )
+
+        st.download_button(
+            label="📥 تصدير قائمة حملة الاحتفاظ والعروض المخصصة (CSV)",
+            data=retention_table.to_csv(index=False).encode("utf-8-sig"),
+            file_name="CX_Next_Best_Offer_Campaign.csv",
+            mime="text/csv",
+        )
