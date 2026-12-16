@@ -1,11 +1,10 @@
-
 from datetime import datetime
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from core.twin_simulator import simulate_site_action
 from core.security_secops import generate_siem_security_logs, hash_identifier, mask_msisdn
+from core.twin_simulator import simulate_site_action
 
 
 def render_tabs(
@@ -231,7 +230,9 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
         st.subheader("محاكي العائد المالي والاستثماري (Executive ROI Simulator)")
         s1, s2, s3 = st.columns(3)
         total_towers = s1.number_input("إجمالي عدد أبراج الشركة:", min_value=100, max_value=10000, value=1800, step=100)
-        avg_fuel_cost_tower = s2.number_input("متوسط تكلفة الوقود والصيانة للبرج شهرياً ($):", min_value=100, max_value=5000, value=650, step=50)
+        avg_fuel_cost_tower = s2.number_input(
+            "متوسط تكلفة الوقود والصيانة للبرج شهرياً ($):", min_value=100, max_value=5000, value=650, step=50
+        )
         fuel_saving_pct = s3.slider("نسبة التوفير المتوقعة بالذكاء الاصطناعي (%):", min_value=10, max_value=30, value=18)
 
         annual_energy_savings = total_towers * avg_fuel_cost_tower * 12 * (fuel_saving_pct / 100.0)
@@ -300,7 +301,6 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
                 )
                 st.toast("تمت إضافة العملية إلى سجل التدقيق!")
 
-        
         st.markdown("**سجل التدقيق والاعتماد (Execution Audit Log):**")
         if len(st.session_state["audit_log"]) > 0:
             audit_df = pd.DataFrame(st.session_state["audit_log"])
@@ -312,10 +312,9 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
                 mime="text/csv",
             )
         else:
-     
-         st.caption("لم يتم تسجيل أي عمليات في سجل التدقيق بعد خلال هذه الجلسة.")
+            st.caption("لم يتم تسجيل أي عمليات في سجل التدقيق بعد خلال هذه الجلسة.")
 
-  with tab7:
+    with tab7:
         st.subheader("🛡️ مركز العمليات الأمنية وحماية خصوصية المشتركين (Telecom SecOps & SIEM)")
 
         sec_df = generate_siem_security_logs(seed=42)
@@ -324,7 +323,6 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
         external_count = int(sec_df["Threat_Category"].str.contains("تهديد خارجي").sum())
         integrity_count = int(sec_df["Threat_Category"].str.contains("انتهاك النزاهة").sum())
 
-        # بطاقات مثلث الحماية CIA Triad
         s1, s2, s3, s4 = st.columns(4)
         s1.metric("🔐 السرية (Confidentiality)", f"{max(0, 100 - insider_count * 4)}%", f"{insider_count} تنبيه تسريب/تهديد داخلي")
         s2.metric("🛡️ النزاهة (Integrity)", f"{max(0, 100 - integrity_count * 5)}%", f"{integrity_count} تعديل غير مصرح")
@@ -339,7 +337,11 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
             horizontal=True,
         )
 
-        preview_cdr = filtered_cdr[["MSISDN", "Governorate", "Fraud_Status", "Estimated_Daily_Loss_USD"]].head(8).copy()
+        preview_cdr = (
+            filtered_cdr[["MSISDN", "Governorate", "Fraud_Status", "Estimated_Daily_Loss_USD"]]
+            .head(8)
+            .copy()
+        )
         if "إخفاء جزئي" in pii_mode:
             preview_cdr["MSISDN"] = preview_cdr["MSISDN"].apply(mask_msisdn)
         elif "تشفير أحادي" in pii_mode:
@@ -370,4 +372,3 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
             file_name="Telecom_SIEM_Incident_Forensics.csv",
             mime="text/csv",
         )
-        
