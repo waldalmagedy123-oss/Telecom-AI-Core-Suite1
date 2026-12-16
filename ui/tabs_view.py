@@ -3,10 +3,9 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from core.customer_experience import enrich_customer_experience
 from core.security_secops import generate_siem_security_logs, hash_identifier, mask_msisdn
 from core.twin_simulator import simulate_site_action
-from core.customer_experience import enrich_customer_experience
-
 
 
 def render_tabs(
@@ -18,17 +17,17 @@ def render_tabs(
     saved_revenue_monthly: float,
 ):
     tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs(
-    [
-        "1️⃣ التحسين الذاتي والتنبؤ (SON & Forecast)",
-        "2️⃣ طاقة الأبراج والصيانة التنبؤية (NOC Energy)",
-        "3️⃣ حماية الإيرادات والعملاء (Fraud & Churn)",
-        "4️⃣ مساعد العمليات الذكي (Agentic NOC Copilot)",
-        "5️⃣ محاكي العائد المالي (Executive ROI)",
-        "6️⃣ التوأم الرقمي وسجل التدقيق (Digital Twin & Audit)",
-        "7️⃣ الأمن السيبراني وحماية البيانات (SecOps & SIEM)",
-        "8️⃣ تجربة العميل والاحتفاظ (CX & Next-Best-Offer)",
-    ]
-)
+        [
+            "1️⃣ التحسين الذاتي والتنبؤ (SON & Forecast)",
+            "2️⃣ طاقة الأبراج والصيانة التنبؤية (NOC Energy)",
+            "3️⃣ حماية الإيرادات والعملاء (Fraud & Churn)",
+            "4️⃣ مساعد العمليات الذكي (Agentic NOC Copilot)",
+            "5️⃣ محاكي العائد المالي (Executive ROI)",
+            "6️⃣ التوأم الرقمي وسجل التدقيق (Digital Twin & Audit)",
+            "7️⃣ الأمن السيبراني وحماية البيانات (SecOps & SIEM)",
+            "8️⃣ تجربة العميل والاحتفاظ (CX & Next-Best-Offer)",
+        ]
+    )
 
     with tab1:
         st.subheader("التنبؤ الزمني بحمل الشبكة (24 ساعة) والسبب الجذري RCA وضبط SON")
@@ -375,73 +374,66 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
             file_name="Telecom_SIEM_Incident_Forensics.csv",
             mime="text/csv",
         )
-     with tab8:
-     st.subheader("🎯 إدارة تجربة العميل والاحتفاظ الذكي (Customer Experience & Next-Best-Offer)")
 
-     cx_df = enrich_customer_experience(filtered_cdr, filtered_sites, seed=42)
-     legit_cx = cx_df[cx_df["Fraud_Status"] != "اشتباه SIM Box 🚨"]
+    with tab8:
+        st.subheader("🎯 إدارة تجربة العميل والاحتفاظ الذكي (Customer Experience & Next-Best-Offer)")
 
-     avg_cxi = float(legit_cx["CXI_Score"].mean()) if len(legit_cx) > 0 else 0.0
-     at_risk_legit = legit_cx[legit_cx["Churn_Risk_Pct"] >= 70]
-     arpu_at_risk = float(at_risk_legit["Est_ARPU_USD"].sum())
-     negative_sent = int((legit_cx["Customer_Sentiment"] == "سلبي حرج 😡").sum())
+        cx_df = enrich_customer_experience(filtered_cdr, filtered_sites, seed=42)
+        legit_cx = cx_df[cx_df["Fraud_Status"] != "اشتباه SIM Box 🚨"]
 
-     x1, x2, x3, x4 = st.columns(4)
-     x1.metric("🌟 مؤشر تجربة العميل (CXI)", f"{avg_cxi:.1f}/100", "QoS + QoE المدمج")
-     x2.metric("👥 عملاء بحاجة للاحتفاظ", f"{len(at_risk_legit)}", "مستبعد منهم الاحتيال")
-     x3.metric("😠 مشاعر سلبية حرجة", f"{negative_sent}", "تحتاج تدخلاً سريعاً")
-     x4.metric("💵 إيراد ARPU معرض للخطر/شهر", f"${arpu_at_risk:,.1f}", "قابل للاستعادة بالعروض")
+        avg_cxi = float(legit_cx["CXI_Score"].mean()) if len(legit_cx) > 0 else 0.0
+        at_risk_legit = legit_cx[legit_cx["Churn_Risk_Pct"] >= 70]
+        arpu_at_risk = float(at_risk_legit["Est_ARPU_USD"].sum())
+        negative_sent = int((legit_cx["Customer_Sentiment"] == "سلبي حرج 😡").sum())
 
-     c_left, c_right = st.columns(2)
-     with c_left:
-         fig_cx = px.scatter(
-             legit_cx,
-             x="CXI_Score",
-             y="Churn_Risk_Pct",
-             color="Customer_Sentiment",
-             size="Est_ARPU_USD",
-             hover_data=["MSISDN", "Governorate", "Complaint_Topic", "Next_Best_Offer"],
-             title="العلاقة بين جودة تجربة العميل (CXI) واحتمالية المغادرة (Churn %)",
-         )
-         fig_cx.add_hline(y=70, line_dash="dash", line_color="red", annotation_text="عتبة التدخل 70%")
-         st.plotly_chart(fig_cx, use_container_width=True)
+        x1, x2, x3, x4 = st.columns(4)
+        x1.metric("🌟 مؤشر تجربة العميل (CXI)", f"{avg_cxi:.1f}/100", "QoS + QoE المدمج")
+        x2.metric("👥 عملاء بحاجة للاحتفاظ", f"{len(at_risk_legit)}", "مستبعد منهم الاحتيال")
+        x3.metric("😠 مشاعر سلبية حرجة", f"{negative_sent}", "تحتاج تدخلاً سريعاً")
+        x4.metric("💵 إيراد ARPU معرض للخطر/شهر", f"${arpu_at_risk:,.1f}", "قابل للاستعادة بالعروض")
 
-     with c_right:
-         topic_counts = legit_cx["Complaint_Topic"].value_counts().reset_index()
-         topic_counts.columns = ["Complaint_Topic", "Count"]
-         fig_topics = px.bar(
-             topic_counts,
-             x="Count",
-             y="Complaint_Topic",
-             orientation="h",
-             color="Count",
-             title="تصنيف شكاوى وتجارب المشتركين (AI Topic Classification)",
-         )
-         st.plotly_chart(fig_topics, use_container_width=True)
+        c_left, c_right = st.columns(2)
+        with c_left:
+            fig_cx = px.scatter(
+                legit_cx,
+                x="CXI_Score",
+                y="Churn_Risk_Pct",
+                color="Customer_Sentiment",
+                size="Est_ARPU_USD",
+                hover_data=["MSISDN", "Governorate", "Complaint_Topic", "Next_Best_Offer"],
+                title="العلاقة بين جودة تجربة العميل (CXI) واحتمالية المغادرة (Churn %)",
+            )
+            fig_cx.add_hline(y=70, line_dash="dash", line_color="red", annotation_text="عتبة التدخل 70%")
+            st.plotly_chart(fig_cx, use_container_width=True)
 
-     st.markdown("**قائمة حملة الاحتفاظ الذكية (Next-Best-Offer Retention List):**")
-     retention_table = at_risk_legit.sort_values(by="Est_ARPU_USD", ascending=False).copy()
-     retention_table["MSISDN_Masked"] = retention_table["MSISDN"].apply(mask_msisdn)
+        with c_right:
+            topic_counts = legit_cx["Complaint_Topic"].value_counts().reset_index()
+            topic_counts.columns = ["Complaint_Topic", "Count"]
+            fig_topics = px.bar(
+                topic_counts,
+                x="Count",
+                y="Complaint_Topic",
+                orientation="h",
+                color="Count",
+                title="تصنيف شكاوى وتجارب المشتركين (AI Topic Classification)",
+            )
+            st.plotly_chart(fig_topics, use_container_width=True)
 
-     st.dataframe(
-         retention_table[
-             [
-                 "MSISDN_Masked",
-                 "Governorate",
-                 "CXI_Score",
-                 "Churn_Risk_Pct",
-                 "Est_ARPU_USD",
-                 "Complaint_Topic",
-                 "Next_Best_Offer",
-             ]
-         ],
-         use_container_width=True,
-     )
+        st.markdown("**قائمة حملة الاحتفاظ الذكية (Next-Best-Offer Retention List):**")
+        retention_table = at_risk_legit.sort_values(by="Est_ARPU_USD", ascending=False).copy()
+        retention_table["MSISDN_Masked"] = retention_table["MSISDN"].apply(mask_msisdn)
 
-     st.download_button(
-         label="📥 تصدير قائمة حملة الاحتفاظ والعروض المخصصة (CSV)",
-         data=retention_table.to_csv(index=False).encode("utf-8-sig"),
-         file_name="CX_Next_Best_Offer_Campaign.csv",
-         mime="text/csv",
-     )
-         
+        st.dataframe(
+            retention_table[
+                [
+                    "MSISDN_Masked",
+                    "Governorate",
+                    "CXI_Score",
+                    "Churn_Risk_Pct",
+                    "Est_ARPU_USD",
+                    "Complaint_Topic",
+                    "Next_Best_Offer",
+                ]
+            ],
+            use_container_width=True,
+    
