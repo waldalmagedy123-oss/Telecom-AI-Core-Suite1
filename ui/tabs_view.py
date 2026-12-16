@@ -5,6 +5,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from core.twin_simulator import simulate_site_action
+from core.security_secops import generate_siem_security_logs, hash_identifier, mask_msisdn
 
 
 def render_tabs(
@@ -15,7 +16,7 @@ def render_tabs(
     high_churn_count: int,
     saved_revenue_monthly: float,
 ):
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(
         [
             "1️⃣ التحسين الذاتي والتنبؤ (SON & Forecast)",
             "2️⃣ طاقة الأبراج والصيانة التنبؤية (NOC Energy)",
@@ -23,6 +24,7 @@ def render_tabs(
             "4️⃣ مساعد العمليات الذكي (Agentic NOC Copilot)",
             "5️⃣ محاكي العائد المالي (Executive ROI)",
             "6️⃣ التوأم الرقمي وسجل التدقيق (Digital Twin & Audit)",
+            "7️⃣ الأمن السيبراني وحماية البيانات (SecOps & SIEM)",
         ]
     )
 
@@ -298,6 +300,7 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
                 )
                 st.toast("تمت إضافة العملية إلى سجل التدقيق!")
 
+        
         st.markdown("**سجل التدقيق والاعتماد (Execution Audit Log):**")
         if len(st.session_state["audit_log"]) > 0:
             audit_df = pd.DataFrame(st.session_state["audit_log"])
@@ -309,5 +312,62 @@ MOD RETSUBUNIT: DevNo=1, Tilt={int(worst_cell['PRB_Utilization_Pct'] // 15)};"""
                 mime="text/csv",
             )
         else:
-            st.caption("لم يتم تسجيل أي عمليات في سجل التدقيق بعد خلال هذه الجلسة.")
-          
+     
+         st.caption("لم يتم تسجيل أي عمليات في سجل التدقيق بعد خلال هذه الجلسة.")
+
+  with tab7:
+        st.subheader("🛡️ مركز العمليات الأمنية وحماية خصوصية المشتركين (Telecom SecOps & SIEM)")
+
+        sec_df = generate_siem_security_logs(seed=42)
+        threats_only = sec_df[sec_df["Threat_Category"] != "نشاط طبيعي ✅"]
+        insider_count = int(sec_df["Threat_Category"].str.contains("تهديد داخلي").sum())
+        external_count = int(sec_df["Threat_Category"].str.contains("تهديد خارجي").sum())
+        integrity_count = int(sec_df["Threat_Category"].str.contains("انتهاك النزاهة").sum())
+
+        # بطاقات مثلث الحماية CIA Triad
+        s1, s2, s3, s4 = st.columns(4)
+        s1.metric("🔐 السرية (Confidentiality)", f"{max(0, 100 - insider_count * 4)}%", f"{insider_count} تنبيه تسريب/تهديد داخلي")
+        s2.metric("🛡️ النزاهة (Integrity)", f"{max(0, 100 - integrity_count * 5)}%", f"{integrity_count} تعديل غير مصرح")
+        s3.metric("⚡ التوافر (Availability)", f"{max(0, 100 - external_count * 3)}%", f"{external_count} محاولة اختراق IDS")
+        s4.metric("🧾 إجمالي الحوادث الأمنية", f"{len(threats_only)}", "جاهزة للاحتواء (Containment)")
+
+        st.markdown("---")
+        st.markdown("**1. محرك إخفاء البيانات الشخصية الحساسة (PII / SPII Anonymization):**")
+        pii_mode = st.radio(
+            "وضع عرض أرقام المشتركين (MSISDN) لحماية الخصوصية:",
+            ["إخفاء جزئي (Masking: 774****93)", "تشفير أحادي (SHA-256 Hash)", "عرض كامل (للمصرّح لهم فقط)"],
+            horizontal=True,
+        )
+
+        preview_cdr = filtered_cdr[["MSISDN", "Governorate", "Fraud_Status", "Estimated_Daily_Loss_USD"]].head(8).copy()
+        if "إخفاء جزئي" in pii_mode:
+            preview_cdr["MSISDN"] = preview_cdr["MSISDN"].apply(mask_msisdn)
+        elif "تشفير أحادي" in pii_mode:
+            preview_cdr["MSISDN"] = preview_cdr["MSISDN"].apply(hash_identifier)
+
+        st.dataframe(preview_cdr, use_container_width=True)
+
+        st.markdown("---")
+        st.markdown("**2. تنبيهات SIEM وكشف التهديدات الداخلية (Insider Threats) وخطة الاستجابة (Incident Response):**")
+        st.dataframe(
+            threats_only[
+                [
+                    "Event_ID",
+                    "User_Account",
+                    "Target_System",
+                    "Threat_Category",
+                    "CIA_Pillar",
+                    "IR_Containment_Action",
+                    "Forensic_Hash",
+                ]
+            ],
+            use_container_width=True,
+        )
+
+        st.download_button(
+            label="📥 تصدير سجل الأدلة الرقمية وحوادث SIEM (Forensics_Report.csv)",
+            data=threats_only.to_csv(index=False).encode("utf-8-sig"),
+            file_name="Telecom_SIEM_Incident_Forensics.csv",
+            mime="text/csv",
+        )
+        
